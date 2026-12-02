@@ -717,48 +717,85 @@ if (isset($_GET['task'])) {
             break;
 
         case "next_date_sms":
-		    extract($_POST);
-		    $case = get_data('case_reg', $case_id)['data'];
-		   // $party_name = get_data('party_name', $case_id)['data'];
-		    $party_name= $case['party_name'];
-		    $case_type_id = $case['case_type_id'];
-		    $contact = $case['mobile'];
-		    $email = $case['email'];
-		    $case_number = $case['case_number'];
-		    $case_year = $case['case_year'];
-		    $_POST['case_type_id'] = $case['case_type_id'];
-		    $_POST['court_id'] = $case['court_id'];
-		    $_POST['present_date'] = $case['next_date'];
-		    $_POST['case_number'] = $case['case_number'];
-		    $_POST['case_year'] = $case['case_year'];
-		    $_POST['user_id'] = $case['user_id'];
-		    $userdata=get_data('op_user',$user_id)['data'];
-		   
- 		    //$sms ="Dear ". $party_name .", your next date is ". date('d-M-Y',strtotime($_POST['next_date'])) ." in ". casetypeinfo($case_type_id,'name'). " : ". $case_number. "/" .$case_year ."\nBy \n".$userdata['full_name'] ."\n".$userdata['user_mobile'] ."\nRegards \nOnline Law";
- 		   
- 		    //$sms= "Dear \nyour next date is ". date('d-M-Y',strtotime($_POST['next_date'])) ." in ". casetypeinfo($case_type_id,'name'). " : ". $case_number. "/" .$case_year ." \nBy ".$userdata['full_name'] ."\n".$userdata['user_mobile'] ." \nRegards \nOLAWIN \nOFFERPLANT"; 	//From 07 March 2025 
- 		    $sms= "Dear \nYour next date is ". date('d-M-Y',strtotime($_POST['next_date'])) ." in ". casetypeinfo($case_type_id,'name'). " : ". $case_number. "/" .$case_year ." \nBy ".$userdata['full_name'] ."\n".$userdata['user_mobile'] ." \nRegards \nCaseOS \nOFFERPLANT"; 	//From 29 March 2026 
-            sendsms1($contact,$sms);
-            wallet_amount($_SESSION['user_id'], $service_fee, 'DEDUCT', 'Resend Next Date SMS');
-             if($email!='')
- 		    {
-           $msg_email = '<div class="container" style="max-width: 600px; margin: 50px auto; background-color: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);">
-                <h4 style="color: #333;">Next Date Updates </h4>
-                <p style="color: #555;">Dear  '.$party_name.' , Your next date is '.date('d-M-Y',strtotime($_POST['next_date'])).' in '.casetypeinfo($case_type_id,'name').' : '.$case_number. '/' .$case_year.' </p>
-                <p style="color: #555;">You may also got notification via SMS as CaseOS. </p>
-                <a class="reset-link" href="{$base_url}" style="display: inline-block; padding: 10px 20px; background-color: #007BFF; color: #fff; text-decoration: none; border-radius: 5px;">Next Date : '.date('d-M-Y',strtotime($_POST['next_date'])).' </a>
-                <p style="color: #555;">If you have any issues, please contact <b> '.$userdata['full_name']. ' / Call '.$userdata['user_mobile'].'</b> </p>
-                <p style="color: #555;">This mail is auto generated mail from your Advocates / Legal Professionals.</p>
-                <br>
-                Regards<br>
-                <b>'. $inst_name.'
-                     </div>';
-			send_mail($email, "Next Date Update Notification from $inst_name ", $msg_email);
- 		    }
-            send_whatsapp($contact,$sms); // for sendind whatapp http://148.251.129.118/login
-            $res['msg'] ="Next Date SMS Sent Successfully";
-            $res['status'] ="success";
-            $res['modal'] ='myModal';
+        case "bulk_next_date_sms":
+            $case_ids = [];
+            if ($task === 'bulk_next_date_sms' && !empty($_POST['case_ids'])) {
+                $case_ids = array_filter(array_map('intval', (array)$_POST['case_ids']));
+            } elseif (!empty($_POST['case_id'])) {
+                $case_ids = [(int)$_POST['case_id']];
+            }
+
+            if (empty($case_ids)) {
+                echo json_encode(['status' => 'error', 'msg' => 'No case selected.']);
+                break;
+            }
+
+            $sent_count = 0;
+            $skipped_count = 0;
+            $override_next_date = $_POST['next_date'] ?? '';
+
+            foreach ($case_ids as $cid) {
+                $case = get_data('case_reg', $cid)['data'] ?? null;
+                if (!$case) {
+                    $skipped_count++;
+                    continue;
+                }
+
+                $party_name   = $case['party_name'] ?? '';
+                $case_type_id = $case['case_type_id'] ?? '';
+                $contact      = $case['mobile'] ?? '';
+                $email        = $case['email'] ?? '';
+                $case_number  = $case['case_number'] ?? '';
+                $case_year    = $case['case_year'] ?? '';
+                $target_date  = !empty($override_next_date) && count($case_ids) === 1 ? $override_next_date : ($case['next_date'] ?? '');
+
+                if (empty($contact) && empty($email)) {
+                    $skipped_count++;
+                    continue;
+                }
+
+                $owner_id = !empty($case['user_id']) ? $case['user_id'] : $user_id;
+                $userdata = get_data('op_user', $owner_id)['data'] ?? [];
+                $adv_name = $userdata['full_name'] ?? '';
+                $adv_mob  = $userdata['user_mobile'] ?? '';
+                $date_str = !empty($target_date) ? date('d-M-Y', strtotime($target_date)) : '';
+
+                $sms = "Dear \nYour next date is " . $date_str . " in " . casetypeinfo($case_type_id, 'name') . " : " . $case_number . "/" . $case_year . " \nBy " . $adv_name . "\n" . $adv_mob . " \nRegards \nCaseOS \nOFFERPLANT";
+
+                if (!empty($contact)) {
+                    sendsms1($contact, $sms);
+                    send_whatsapp($contact, $sms);
+                }
+
+                if (!empty($service_fee) && is_numeric($service_fee)) {
+                    wallet_amount($_SESSION['user_id'], $service_fee, 'DEDUCT', 'Resend Next Date SMS');
+                }
+
+                if (!empty($email) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $msg_email = '<div class="container" style="max-width: 600px; margin: 50px auto; background-color: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);">
+                        <h4 style="color: #333;">Next Date Updates </h4>
+                        <p style="color: #555;">Dear  ' . $party_name . ' , Your next date is ' . $date_str . ' in ' . casetypeinfo($case_type_id, 'name') . ' : ' . $case_number . '/' . $case_year . ' </p>
+                        <p style="color: #555;">You may also got notification via SMS as CaseOS. </p>
+                        <a class="reset-link" href="' . $base_url . '" style="display: inline-block; padding: 10px 20px; background-color: #007BFF; color: #fff; text-decoration: none; border-radius: 5px;">Next Date : ' . $date_str . ' </a>
+                        <p style="color: #555;">If you have any issues, please contact <b> ' . $adv_name . ' / Call ' . $adv_mob . '</b> </p>
+                        <p style="color: #555;">This mail is auto generated mail from your Advocates / Legal Professionals.</p>
+                        <br>
+                        Regards<br>
+                        <b>' . $inst_name . '
+                    </div>';
+                    send_mail($email, "Next Date Update Notification from $inst_name ", $msg_email);
+                }
+
+                $sent_count++;
+            }
+
+            $res = [
+                'status' => $sent_count > 0 ? 'success' : 'error',
+                'msg'    => $task === 'bulk_next_date_sms'
+                    ? "SMS Sent for $sent_count case(s)" . ($skipped_count > 0 ? " ($skipped_count skipped - no contact)." : ".")
+                    : "Next Date SMS Sent Successfully",
+                'modal'  => 'myModal'
+            ];
             echo json_encode($res);
             break;
 

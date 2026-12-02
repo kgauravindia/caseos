@@ -449,10 +449,9 @@ function sendsms1($number,$sms)
 			$credit =(strlen($sms)/150)+1;
 			}
 		
-		if ( $credit >= $sms_limit) 
+		if ( $credit > $sms_limit) 
 		{ 
-		echo "<script> window.confirm('Sorry ! You do not Have SMS Balance to send SMS. Are you want to continue ?') </script>";
-		
+		return false;
 		}					
 		else{
 		$no =urldecode($number);

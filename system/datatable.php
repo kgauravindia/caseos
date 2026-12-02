@@ -1,6 +1,6 @@
 <?php
 // Database connection parameters
-require_once('op_lib.php');
+require_once(dirname(__DIR__) . '/function.php');
 $table_name = $_REQUEST['table_name']; //'student';
 
 // DataTables request parameters

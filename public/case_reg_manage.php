@@ -19,6 +19,7 @@
                             <span class="float-end">
                             <div class="float-end">
 								<button class="btn btn-warning btn-sm"> <input type="checkbox" title="select All" id="selectAll" class="btn btn-dark btn-sm"> </button>
+								<button type="button" class="btn btn-success btn-sm" id="bulk_sms_btn" title="Send SMS to Selected Cases"><i class="fa fa-envelope"></i> Send SMS</button>
 								<?= btn_remove_multiple($table_name) ?>
 								<?= btn_delete_multiple($table_name) ?>
 						
@@ -87,5 +88,46 @@ require_once("../system/footer.php"); ?>
             $("#mobile").val(mobile || '');
             $("#email").val(email || '');
             $('#myModal').modal('show');
+        });
+
+        $(document).on('click', '#bulk_sms_btn', function () {
+            var checked = $('.chk:checked');
+            if (checked.length === 0) {
+                notyf("Please select at least one case to send SMS.", "error");
+                return;
+            }
+            if (checked.length === 1) {
+                var rowData = checked.first().data('json') || {};
+                $("#case_id").val(checked.first().val());
+                $("#next_date").val(rowData.next_date || '');
+                $("#mobile").val(rowData.mobile || '');
+                $("#email").val(rowData.email || '');
+                $('#myModal').modal('show');
+                return;
+            }
+            var ids = [];
+            checked.each(function () {
+                ids.push($(this).val());
+            });
+            bootbox.confirm({
+                message: "Send Next Date SMS & Email to <b>" + ids.length + "</b> selected case(s)?",
+                buttons: {
+                    confirm: { label: '<i class="fa fa-envelope"></i> Send SMS', className: 'btn-success' },
+                    cancel: { label: 'Cancel', className: 'btn-secondary' }
+                },
+                callback: function (result) {
+                    if (result) {
+                        $.ajax({
+                            type: 'POST',
+                            url: master_url + 'bulk_next_date_sms',
+                            data: { case_ids: ids },
+                            success: function (data) {
+                                var obj = JSON.parse(data);
+                                notyf(obj.msg, obj.status);
+                            }
+                        });
+                    }
+                }
+            });
         });
         </script>

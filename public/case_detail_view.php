@@ -7,6 +7,7 @@ if(!isset($_SESSION['user_id']))
     exit();
 }
 $case_id =$data['id'];
+$user_id = $_SESSION['user_id'];
 $userdata=get_data('op_user',$user_id)['data'];
 
 ?>
@@ -125,7 +126,7 @@ $userdata=get_data('op_user',$user_id)['data'];
 										<?php 
 										$i =1;
 										$sql ="select * from case_status where case_id='$case_id' order by next_date";
-										$res = mysqli_query($con,$sql) or die ("Error in selecting Case Status". mysql_error());
+										$res = mysqli_query($con,$sql) or die ("Error in selecting Case Status". mysqli_error($con));
 										while($row =mysqli_fetch_array($res))
 										{
 										echo"<tr class='odd gradeX'>";
