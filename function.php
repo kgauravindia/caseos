@@ -13,11 +13,11 @@ function btn_next_date($table, $id, $status)
 	return $str;
 }
 
-function btn_next_date_sms($table, $id, $status)
+function btn_next_date_sms($table, $id, $status = '')
 {
     $case  = get_data($table,$id)['data'];
     
-	$str = "<button class='btn_cal btn btn-warning btn-sm'  data-table='$table' data-id='$id' data-date_source ='{$case['date_source']}' data-next_date ='{$case['next_date']}' data-case_type_id ='{$case['case_type_id']}' data-party_name ='{$case['party_name']}' data-case_number ='{$case['case_number']}' data-case_year ='{$case['case_year']}' data-user_id ='{$case['user_id']}' data-mobile ='{$case['mobile']}' data_email ='{$case['email']}' data-pkey='id' data-status='$status' title='Next Date'> <i class='fa fa-envelope'></i> </button> ";
+	$str = "<button class='btn_cal btn btn-warning btn-sm'  data-table='$table' data-id='$id' data-date_source ='{$case['date_source']}' data-next_date ='{$case['next_date']}' data-case_type_id ='{$case['case_type_id']}' data-party_name ='{$case['party_name']}' data-case_number ='{$case['case_number']}' data-case_year ='{$case['case_year']}' data-user_id ='{$case['user_id']}' data-mobile ='{$case['mobile']}' data-email ='{$case['email']}' data-pkey='id' data-status='$status' title='Send SMS'> <i class='fa fa-envelope'></i> </button> ";
 	return $str;
 }
 

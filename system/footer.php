@@ -128,6 +128,11 @@
                     "ajax": {
                         "url": "<?= $base_url ?>system/datatable.php?table_name=<?= $table_name ?>", // Path to your PHP script
                         "type": "POST",
+                        <?php if (!empty($btn_list)): ?>
+                        "data": function(d) {
+                            d.btn_list = <?= json_encode(array_values((array)$btn_list)) ?>;
+                        }
+                        <?php endif; ?>
                     },
                     "columns":  <?php echo $res['json']; ?>
                 });

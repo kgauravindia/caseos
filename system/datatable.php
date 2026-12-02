@@ -101,7 +101,9 @@ foreach ((array)$res['data'] as $row ) {
 	{
 		foreach((array)$_POST['btn_list'] as $btn)
 		{
-			$btn_str .=	$btn($table_name, $id);
+			if (is_string($btn) && strpos($btn, 'btn_') === 0 && function_exists($btn)) {
+				$btn_str .= $btn($table_name, $id);
+			}
 		}
 	}
 	$row2['action'] = $btn_str;
